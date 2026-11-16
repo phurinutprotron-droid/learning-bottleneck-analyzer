@@ -43,3 +43,5 @@ Screenshots and measurements are local under `opendesigner/review/landing`.
 Safari/iOS, screen-reader operation, forced-colors and a full accessibility audit
 were not exercised. This change does not verify live AI generation or backend
 capacity. Deployment verification is recorded in BUILD_STATUS.md.
+
+Pages deployment [43873633793](https://github.com/phurinutprotron-droid/learning-bottleneck-analyzer/actions/runs/43873633793) passed the fresh 21-test suite, production build, deployment and public assets. The same native Chrome probe then passed against the deployed HTTPS site across all eight layouts and route/reduced-motion checks. The separate full browser smoke workflow runs independently; this report does not assume its result.

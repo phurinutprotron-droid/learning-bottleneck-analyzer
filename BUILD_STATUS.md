@@ -5,7 +5,7 @@
 - Added the requested Linear-inspired dark introduction using LBA's own branding and copy, an interactive illustrative subject path, approach/role sections and direct student/teacher/researcher/judge links. Authenticated workspaces retain their existing styling.
 - All 21 frontend tests, TypeScript and the Vite production build passed. Native Chrome checked eight Thai/English width combinations and 24 captures, no document overflow or runtime exceptions, no private API requests from the public page, route/back navigation and reduced-motion states.
 - Independent review found a selected-role/query mismatch; fixed and independently retested including reload/legacy paths. Scoped preflight reported zero errors and one tight-tracking warning. See [scope and limits](docs/PUBLIC_HOME.md).
-- Public deployment verification is pending.
+- Published in Pages run 43873633793: fresh installation, all 21 frontend tests, production build and public asset verification passed. The native Chrome probe also passed against the deployed HTTPS site across eight Thai/English layouts, with no overflow, runtime exception or private API request; role/home/back/judge routing and reduced motion passed.
 
 
 ## One hundred simulated students — 2026-11-12
