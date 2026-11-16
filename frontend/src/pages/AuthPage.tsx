@@ -6,6 +6,7 @@ import {
   GitBranch,
   Layers3,
   Microscope,
+  ArrowLeft,
 } from "lucide-react";
 import { Brand } from "../components/ui";
 import { LoadingMark } from "../components/motion";
@@ -70,8 +71,10 @@ const portalStories = {
 
 export function AuthPage({
   onSession,
+  onHome,
 }: {
   onSession: (session: Session) => void;
+  onHome?: () => void;
 }) {
   const { t } = useLanguage();
   const [judgeMode, setJudgeMode] = useState(
@@ -80,9 +83,11 @@ export function AuthPage({
       window.location.pathname.endsWith("/judge/login"),
   );
   const [portal, setPortal] = useState<(typeof portals)[number]>(() =>
-    window.location.pathname.endsWith("/teacher/login")
+    window.location.pathname.endsWith("/teacher/login") ||
+    new URLSearchParams(location.search).get("portal") === "teacher"
       ? "teacher"
-      : window.location.pathname.endsWith("/researcher/login")
+      : window.location.pathname.endsWith("/researcher/login") ||
+          new URLSearchParams(location.search).get("portal") === "researcher"
         ? "researcher"
         : "student",
   );
@@ -98,7 +103,7 @@ export function AuthPage({
     setJudgeMode(value);
     const url = new URL(window.location.href);
     if (value) url.searchParams.set("portal", "judge");
-    else url.searchParams.delete("portal");
+    else url.searchParams.set("portal", portal);
     if (url.pathname.endsWith("/judge/login"))
       url.pathname = import.meta.env.BASE_URL;
     window.history.replaceState(null, "", url);
@@ -188,6 +193,12 @@ export function AuthPage({
           <LanguagePicker />
         </div>
         <div className="auth-box">
+          {onHome && (
+            <button className="auth-home-link" type="button" onClick={onHome}>
+              <ArrowLeft size={14} />
+              {t("Back to home", "กลับหน้าแรก")}
+            </button>
+          )}
           {judgeMode ? (
             <JudgeLogin
               onSession={onSession}
@@ -214,6 +225,11 @@ export function AuthPage({
                           : "backward",
                       );
                       setPortal(choice);
+                      const url = new URL(window.location.href);
+                      url.searchParams.set("portal", choice);
+                      if (url.pathname.endsWith("/login"))
+                        url.pathname = import.meta.env.BASE_URL;
+                      window.history.replaceState(null, "", url);
                       setRegister(false);
                       setError("");
                       setIssues([]);

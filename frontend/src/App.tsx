@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { LanguagePicker, LanguageProvider, useLanguage } from "./i18n";
 import { AuthPage } from "./pages/AuthPage";
+import { LandingPage, type EntryPortal } from "./pages/LandingPage";
 import { CurriculumStatus } from "./dashboards/CurriculumStatus";
 import { MotionSection, Pending } from "./components/motion";
 import { AssessmentForm } from "./features/AssessmentForm";
@@ -65,7 +66,42 @@ export default function App() {
 }
 
 function LocalizedApp() {
+  const authRoute = () =>
+    /^(student|teacher|researcher|judge)$/.test(
+      new URLSearchParams(location.search).get("portal") || "",
+    ) ||
+    /\/(?:student\/|teacher\/|researcher\/|judge\/)?login\/?$/.test(
+      location.pathname,
+    );
+  const [showAuth, setShowAuth] = useState(authRoute);
+  const [entryKey, setEntryKey] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
+  useEffect(() => {
+    const update = () => {
+      setShowAuth(authRoute());
+      setEntryKey((k) => k + 1);
+    };
+    window.addEventListener("popstate", update);
+    return () => window.removeEventListener("popstate", update);
+  }, []);
+  function enter(portal: EntryPortal) {
+    const url = new URL(location.href);
+    url.searchParams.set("portal", portal);
+    url.hash = "";
+    window.history.pushState(null, "", url);
+    setShowAuth(true);
+    setEntryKey((k) => k + 1);
+    window.scrollTo?.(0, 0);
+  }
+  function home() {
+    const url = new URL(location.href);
+    url.searchParams.delete("portal");
+    url.pathname = import.meta.env.BASE_URL;
+    url.hash = "";
+    window.history.pushState(null, "", url);
+    setShowAuth(false);
+    window.scrollTo?.(0, 0);
+  }
   const [theme, setTheme] = useState(
     () => localStorage.getItem("lba-theme") || "light",
   );
@@ -73,7 +109,12 @@ function LocalizedApp() {
     document.documentElement.classList.toggle("dark", theme === "dark");
     localStorage.setItem("lba-theme", theme);
   }, [theme]);
-  if (!session) return <AuthPage onSession={setSession} />;
+  if (!session)
+    return showAuth ? (
+      <AuthPage key={entryKey} onSession={setSession} onHome={home} />
+    ) : (
+      <LandingPage onEnter={enter} />
+    );
   return (
     <Workspace
       key={session.access_token}

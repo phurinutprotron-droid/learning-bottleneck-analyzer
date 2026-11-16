@@ -28,6 +28,8 @@ async function waitForHighlight(selector) {
 }
 try {
   await page.goto(site + '?qa=' + suffix, {waitUntil: 'networkidle', timeout: 60000});
+  await page.locator('.landing').waitFor();
+  await page.locator('.landing-login').click();
   await page.emulateMedia({reducedMotion: 'no-preference'});
   await page.locator('.portal-picker .sliding-highlight').evaluate(marker => {marker.dataset.smokeIdentity = 'persistent';});
   for (const index of [1, 2, 0]) await page.locator('.portal-picker button').nth(index).click();

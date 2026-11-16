@@ -6,6 +6,7 @@ import "./motion.css";
 import "./workspace.css";
 import "./loading.css";
 import "./sliding.css";
+import "./landing.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

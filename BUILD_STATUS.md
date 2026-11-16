@@ -1,5 +1,13 @@
 # LBA build status
 
+## Public home before login — 2026-11-16
+
+- Added the requested Linear-inspired dark introduction using LBA's own branding and copy, an interactive illustrative subject path, approach/role sections and direct student/teacher/researcher/judge links. Authenticated workspaces retain their existing styling.
+- All 21 frontend tests, TypeScript and the Vite production build passed. Native Chrome checked eight Thai/English width combinations and 24 captures, no document overflow or runtime exceptions, no private API requests from the public page, route/back navigation and reduced-motion states.
+- Independent review found a selected-role/query mismatch; fixed and independently retested including reload/legacy paths. Scoped preflight reported zero errors and one tight-tracking warning. See [scope and limits](docs/PUBLIC_HOME.md).
+- Public deployment verification is pending.
+
+
 ## One hundred simulated students — 2026-11-12
 
 - Imported 100 explicitly synthetic, login-disabled student identities into the existing online Neon database. Grades 7/8/9: 34/33/33. Ten not started, fifteen in progress and seventy-five with completed mathematics/science sample baselines.

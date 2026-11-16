@@ -250,6 +250,7 @@ describe("critical learner flows", () => {
         return json({}, 404);
       });
     render(<App />);
+    await user.click(screen.getByRole("link", { name: "Log in" }));
     await user.type(screen.getByLabelText("Anonymous handle"), "learner_07");
     await user.type(screen.getByLabelText("Password"), "valid-password");
     await user.click(screen.getByRole("button", { name: /^Sign in/ }));
