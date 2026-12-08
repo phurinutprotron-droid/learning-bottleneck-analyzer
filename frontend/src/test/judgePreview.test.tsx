@@ -4,10 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { AuthPage } from "../pages/AuthPage";
 import { JudgeLogin } from "../pages/JudgeLogin";
+import { EvidencePanel } from "../features/EvidencePanel";
 import { Pending } from "../components/motion";
-import { api, exportReport, judgeAdvisory, post } from "../services/api";
+import { api, exportReport, post } from "../services/api";
 import { createJudgeSession, judgeCredentials } from "../services/judgePreview";
-import type { Profile, Subject, Research } from "../types";
+import type { Diagnostic, Profile, Subject, Research } from "../types";
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
@@ -109,13 +110,23 @@ describe("public judge preview", () => {
     );
   });
 
-  it("requests advisory help without sending preview credentials or learner records", async () => {
+  it("shows a short-answer AI draft without sending preview credentials or learner records", async () => {
     const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json({ provider: "workers-ai", fallback: false }),
+      Response.json({
+        provider: "workers-ai", model_id: "demo-model", fallback: false,
+        suggestion: { explanation: "Check proportional reasoning.", suggestions: [], candidate: { prompt: "What do six pens cost?" } },
+      }),
     );
-    await expect(judgeAdvisory("mathematics", "reasoning_analysis")).resolves.toMatchObject({ fallback: false });
+    const token = createJudgeSession("teacher").access_token;
+    const profile = await api<Profile>("/students/judge-learner-01", token);
+    const baseline = profile.assessments.find((a) => a.status === "completed")!;
+    const run = await api<Diagnostic>(`/assessments/${baseline.id}/diagnostics`, token, post());
+    render(<EvidencePanel run={run} token={token} teacher studentId={profile.id} baseline={baseline} onVerify={vi.fn()} onChange={vi.fn()} />);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "verification_candidate" } });
+    fireEvent.click(screen.getByRole("button", { name: "Advisory assistance" }));
+    expect(await screen.findByText("What do six pens cost?")).toBeVisible();
     expect(fetcher).toHaveBeenCalledWith(
-      "/api/judge/advisory?subject=mathematics&operation=reasoning_analysis",
+      "/api/judge/advisory?subject=mathematics&operation=verification_candidate",
       { headers: {} },
     );
   });

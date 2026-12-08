@@ -21,13 +21,14 @@ const advisoryTasks = {
   verification_candidate: "Draft a verification question",
 };
 type AdvisoryTask = keyof typeof advisoryTasks;
+type VerificationDraft = { prompt: string; options?: string[] };
 type AdvisoryResult = {
   provider: string;
   model_id: string;
   fallback: boolean;
   fallback_reason?: string;
   requested_model_id?: string | null;
-  suggestion: { explanation: string; suggestions: string[]; candidate?: { prompt: string; options: string[] } | null };
+  suggestion: { explanation: string; suggestions: string[]; candidate?: VerificationDraft | null };
 };
 type CatalogModel = {
   id: string;
@@ -94,7 +95,7 @@ export function EvidencePanel({
     fallback: boolean;
     model: string;
     requestedModel?: string | null;
-    candidate?: { prompt: string; options: string[] } | null;
+    candidate?: VerificationDraft | null;
   } | null>(null);
   const {
     data: recs,
@@ -363,7 +364,9 @@ export function EvidencePanel({
                 <div>
                   <h3>Draft verification question</h3>
                   <p className="assessment-prompt">{ai.candidate.prompt}</p>
-                  <ul>{ai.candidate.options.map((option, index) => <li key={index}>{option}</li>)}</ul>
+                  {!!ai.candidate.options?.length && (
+                    <ul>{ai.candidate.options.map((option, index) => <li key={index}>{option}</li>)}</ul>
+                  )}
                 </div>
               )}
               <ul>
