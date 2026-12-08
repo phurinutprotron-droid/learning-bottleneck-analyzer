@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gemini, openrouter, priceClass, selectAutoModel, validateSuggestion} from '../src/ai.js';
+import {judgeAdvisory} from '../src/judge-advisory.js';
 
 const content = JSON.parse(readFileSync(new URL('../generated/content.json', import.meta.url)));
 const context = {source_response_ids: ['R1'], rubrics: []};
@@ -75,5 +76,24 @@ test('OpenRouter reports an actual provider failure as fallback', async () => {
     const result = await openrouter(c, 'reasoning_analysis', context, 'configured-test-model');
     assert.equal(result.fallback, true); assert.match(result.fallback_reason, /HTTP 503/);
   } finally { globalThis.fetch = original; }
+});
+
+test('judge advisory uses only fixed observations and validates generated verification drafts', async () => {
+  const url = new URL('https://lba.example/api/judge/advisory?subject=mathematics&operation=verification_candidate&answer=ignored');
+  const context = {...ctx(), url, request: new Request(url), env: {JUDGE_AI: {async run(model, {messages}) {
+    assert.match(model, /^@cf\//);
+    const submitted = JSON.parse(messages[1].content);
+    assert.deepEqual(submitted.source_response_ids, ['R1', 'R2']);
+    assert.match(submitted.observations[1].rubric_observations, /45 baht/);
+    assert.doesNotMatch(JSON.stringify(submitted), /ignored/);
+    const {candidate, ...advisory} = valid;
+    return {response: {...advisory, prompt: 'Two pens cost 12 baht. What do six cost?', answer: '36 baht'}};
+  }}}};
+  const {data} = await judgeAdvisory(context);
+  assert.equal(data.fallback, false);
+  assert.equal(data.suggestion.candidate.objective, 'Use a unit rate to find a proportional total.');
+  url.searchParams.set('subject', 'private-learner');
+  await assert.rejects(judgeAdvisory(context), {status: 422});
+  await assert.rejects(judgeAdvisory({...context, request: new Request(url, {method: 'POST'})}), {status: 405});
 });
 

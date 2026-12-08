@@ -8,7 +8,9 @@ The owner requested credentials displayed and filled in. Public preview handle `
 
 The judge can choose student, teacher or researcher at entry and switch views within the persistent example-data banner. The data in `frontend/src/services/judgePreview.ts` is fixed, illustrative and cloned for each response. There are no real student records, keys or backend sessions in that module.
 
-The API client intercepts exactly three public preview tokens before backend URL construction or fetch. Preview reads are allowlisted. Unknown records and all writes are rejected. The two local POST exceptions close the local preview and open a clearly labelled, prewritten report for an already completed example. New analysis, answer saving, AI generation, interventions and data export remain unavailable in preview. Production authentication, role enforcement and the production demo-account block are unchanged.
+The API client handles the public preview tokens locally. The two local POST exceptions close the preview and open a prewritten report for an already completed example. Unknown records and other writes are rejected.
+
+To try AI, switch to **Teacher**, select the example learner, open a completed Mathematics or Science report, choose a task and click **Advisory assistance**. Cloudflare Workers AI generates suggestions, including draft verification questions, from server-defined fictional observations. The preview sends the subject and task to the Worker. AI responses are advisory and clearly label deterministic fallbacks when generation fails.
 
 Assessment fields can be tried temporarily, with an explicit notice and disabled Save button. They do not change the fixed dataset. Reports state that they are prewritten examples, and the research summary states that its illustrative values are not research results.
 
@@ -22,7 +24,7 @@ Status text remains accessible to screen readers. `prefers-reduced-motion` rende
 
 - Eighteen frontend tests passed. The nine new tests cover public credential entry, no-backend preview loading, independent payloads, write/export/unknown-record rejection, prewritten report boundaries, research demo filtering, preservation of normal authenticated fetch, accessible pending labels and request-bound login loading/error cleanup.
 - Local Chromium captured 36 views at 1440, 390 and 320px with no viewport overflow or uncaught runtime exceptions.
-- The local judge phase issued zero API network requests. Boot loading was tested by holding the actual entry-module request. Login loading was tested with a held authentication request and a controlled 401 response.
+- Opening and browsing the local judge preview issued zero API network requests. Selecting Advisory assistance now makes a dedicated request for a fixed example. Boot loading was tested by holding the actual entry-module request. Login loading was tested with a held authentication request and a controlled 401 response.
 - Reduced-motion animation names were checked as `none`. Login error handling removed the compact loader and re-enabled the button.
 - Independent source and screenshot review found no blocking issue. Safari/iOS and screen-reader operation were not exercised.
 

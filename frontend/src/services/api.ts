@@ -26,6 +26,15 @@ export async function api<T>(
 ): Promise<T> {
   if (isJudgeToken(token))
     return judgePreviewRequest(path, token!, options) as T;
+  return request<T>(path, token, options);
+}
+
+export function judgeAdvisory<T>(subject: string, operation: string) {
+  const query = new URLSearchParams({ subject, operation });
+  return request<T>(`/judge/advisory?${query}`);
+}
+
+async function request<T>(path: string, token?: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(apiPath(path), {
     ...options,
     headers: {

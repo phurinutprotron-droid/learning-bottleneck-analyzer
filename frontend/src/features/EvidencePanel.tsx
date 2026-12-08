@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Pending } from "../components/motion";
 import { GitBranch, Sparkles, ArrowRight } from "lucide-react";
 import type { Diagnostic, Recommendation, Assessment } from "../types";
-import { api, post } from "../services/api";
+import { api, judgeAdvisory, post } from "../services/api";
 import { isJudgeToken } from "../services/judgePreview";
 import { useResource } from "../hooks/useResource";
 import {
@@ -21,6 +21,14 @@ const advisoryTasks = {
   verification_candidate: "Draft a verification question",
 };
 type AdvisoryTask = keyof typeof advisoryTasks;
+type AdvisoryResult = {
+  provider: string;
+  model_id: string;
+  fallback: boolean;
+  fallback_reason?: string;
+  requested_model_id?: string | null;
+  suggestion: { explanation: string; suggestions: string[]; candidate?: { prompt: string; options: string[] } | null };
+};
 type CatalogModel = {
   id: string;
   name: string;
@@ -72,7 +80,7 @@ export function EvidencePanel({
   const [modelChoices, setModelChoices] = useState<Partial<Record<AdvisoryTask, string>>>({});
   const [allowPaid, setAllowPaid] = useState(false);
   const [catalogRevision, setCatalogRevision] = useState(0);
-  const catalog = useResource<CatalogModel[]>(teacher ? "/ai/models" : null, token, catalogRevision);
+  const catalog = useResource<CatalogModel[]>(teacher && !readOnly ? "/ai/models" : null, token, catalogRevision);
   const modelId = modelChoices[task] || "";
   const model = catalog.data?.find((entry) => entry.id === modelId);
   const choices = catalog.data?.filter((entry) =>
@@ -113,18 +121,14 @@ export function EvidencePanel({
     setAi(null);
     setError("");
     try {
-      const result = await api<{
-        provider: string;
-        model_id: string;
-        fallback: boolean;
-        fallback_reason?: string;
-        requested_model_id?: string | null;
-        suggestion: { explanation: string; suggestions: string[]; candidate?: { prompt: string; options: string[] } | null };
-      }>(
-        `/diagnostics/${run.id}/ai-assist`,
-        token,
-        post(gemini ? { operation: "reasoning_analysis", gemini_analysis: true } : { operation: task, ...(modelId ? { model_id: modelId, allow_paid: allowPaid } : { auto_model: true }) }),
-      );
+      const operation = gemini ? "reasoning_analysis" : task;
+      const result = readOnly
+        ? await judgeAdvisory<AdvisoryResult>(baseline.subject_id, operation)
+        : await api<AdvisoryResult>(
+            `/diagnostics/${run.id}/ai-assist`,
+            token,
+            post(gemini ? { operation, gemini_analysis: true } : { operation, ...(modelId ? { model_id: modelId, allow_paid: allowPaid } : { auto_model: true }) }),
+          );
       setAi({
         ...result.suggestion,
         fallback: result.fallback,
@@ -281,7 +285,7 @@ export function EvidencePanel({
         <>
           <SectionTitle
             aside={
-              <button className="secondary" disabled={busy || readOnly || (!!modelId && (!model?.supports_advisory || model.price_class === "unknown" || (model.price_class === "paid" && !allowPaid)))} onClick={() => assist()}>
+              <button className="secondary" disabled={busy || (!!modelId && (!model?.supports_advisory || model.price_class === "unknown" || (model.price_class === "paid" && !allowPaid)))} onClick={() => assist()}>
                 <Sparkles size={15} />
                 Advisory assistance
               </button>
@@ -301,43 +305,49 @@ export function EvidencePanel({
                 {Object.entries(advisoryTasks).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>
-            <label>
-              Model family
-              <select value={family} onChange={(event) => setFamily(event.target.value as Family)}>
-                {Object.entries(families).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-              </select>
-            </label>
-            <label>
-              Model for this task
-              <select value={modelId} onChange={(event) => {
-                setModelChoices({ ...modelChoices, [task]: event.target.value });
-                setAllowPaid(false);
-                setAi(null);
-              }}>
-                <option value="">Automatic · free models only</option>
-                {modelId && !model && <option value={modelId} disabled>{modelId} · unavailable</option>}
-                {choices.map((entry) => (
-                  <option key={entry.id} value={entry.id} disabled={!entry.supports_advisory || entry.price_class === "unknown"}>
-                    {entry.name} · {!entry.supports_advisory ? "no structured text support" : entry.price_class}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {catalog.loading && <Pending label="Loading model catalog…" />}
-            {catalog.error && <ErrorNotice message={catalog.error} />}
-            {catalog.data && choices.length === 0 && <p>No catalog models in this family.</p>}
-            <button type="button" className="secondary" onClick={() => setCatalogRevision((value) => value + 1)}>
-              Refresh model catalog
-            </button>
-            {model?.price_class === "paid" && (
-              <label>
-                <input type="checkbox" checked={allowPaid} onChange={(event) => setAllowPaid(event.target.checked)} />
-                Confirm that this model may incur charges
-              </label>
+            {readOnly ? (
+              <p className="muted">Cloudflare Workers AI uses the example answers in this report.</p>
+            ) : (
+              <>
+                <label>
+                  Model family
+                  <select value={family} onChange={(event) => setFamily(event.target.value as Family)}>
+                    {Object.entries(families).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Model for this task
+                  <select value={modelId} onChange={(event) => {
+                    setModelChoices({ ...modelChoices, [task]: event.target.value });
+                    setAllowPaid(false);
+                    setAi(null);
+                  }}>
+                    <option value="">Automatic · free models only</option>
+                    {modelId && !model && <option value={modelId} disabled>{modelId} · unavailable</option>}
+                    {choices.map((entry) => (
+                      <option key={entry.id} value={entry.id} disabled={!entry.supports_advisory || entry.price_class === "unknown"}>
+                        {entry.name} · {!entry.supports_advisory ? "no structured text support" : entry.price_class}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {catalog.loading && <Pending label="Loading model catalog…" />}
+                {catalog.error && <ErrorNotice message={catalog.error} />}
+                {catalog.data && choices.length === 0 && <p>No catalog models in this family.</p>}
+                <button type="button" className="secondary" onClick={() => setCatalogRevision((value) => value + 1)}>
+                  Refresh model catalog
+                </button>
+                {model?.price_class === "paid" && (
+                  <label>
+                    <input type="checkbox" checked={allowPaid} onChange={(event) => setAllowPaid(event.target.checked)} />
+                    Confirm that this model may incur charges
+                  </label>
+                )}
+              </>
             )}
             <p className="muted">Model availability can vary. Advisory results require review and do not change the assessment score.</p>
           </fieldset>
-          <button className="secondary" disabled={busy || readOnly} onClick={() => assist(true)}>Analyze learning gaps with Gemini</button>
+          {!readOnly && <button className="secondary" disabled={busy} onClick={() => assist(true)}>Analyze learning gaps with Gemini</button>}
           {assisting && <Pending label="Requesting advisory assistance…" />}
           {ai && !assisting && (
             <div className="panel motion-feedback" role="status">

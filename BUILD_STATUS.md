@@ -1,5 +1,11 @@
 # LBA build status
 
+## AI advisory for the judge preview — 2026-12-08
+
+- Enabled Workers AI in the teacher view of the public judge preview for completed Mathematics and Science examples. The Worker accepts a subject and task and uses fixed fictional evidence without opening a database connection.
+- Passed 22 frontend tests, 15 native Worker tests, the frontend production build and a Wrangler production dry run.
+- The deployed Worker returned generated output for all five advisory tasks, including a validated draft verification question. GitHub, the existing Neon production branch and Cloudflare Worker access were verified. [Judge walkthrough](docs/JUDGES.md)
+
 ## Public home before login — 2026-11-16
 
 - Added the requested Linear-inspired dark introduction using LBA's own branding and copy, an interactive illustrative subject path, approach/role sections and direct student/teacher/researcher/judge links. Authenticated workspaces retain their existing styling.

@@ -5,7 +5,7 @@ import App from "../App";
 import { AuthPage } from "../pages/AuthPage";
 import { JudgeLogin } from "../pages/JudgeLogin";
 import { Pending } from "../components/motion";
-import { api, exportReport, post } from "../services/api";
+import { api, exportReport, judgeAdvisory, post } from "../services/api";
 import { createJudgeSession, judgeCredentials } from "../services/judgePreview";
 import type { Profile, Subject, Research } from "../types";
 
@@ -106,6 +106,17 @@ describe("public judge preview", () => {
       expect.objectContaining({
         headers: { Authorization: "Bearer normal-token" },
       }),
+    );
+  });
+
+  it("requests advisory help without sending preview credentials or learner records", async () => {
+    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({ provider: "workers-ai", fallback: false }),
+    );
+    await expect(judgeAdvisory("mathematics", "reasoning_analysis")).resolves.toMatchObject({ fallback: false });
+    expect(fetcher).toHaveBeenCalledWith(
+      "/api/judge/advisory?subject=mathematics&operation=reasoning_analysis",
+      { headers: {} },
     );
   });
   it("excludes the illustrative records when the research demo filter is cleared", async () => {

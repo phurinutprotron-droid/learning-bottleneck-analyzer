@@ -445,8 +445,8 @@ function Workspace({
                 </b>
                 <p>
                   {t(
-                    "Read-only examples for exploring the interface. Reports are prewritten examples.",
-                    "สำหรับชมตัวอย่างการใช้งาน ข้อมูลและรายงานเตรียมไว้เพื่อสาธิต",
+                    "Explore sample reports and try AI assistance in the teacher view.",
+                    "ดูรายงานตัวอย่างและทดลองใช้ AI ในมุมมองครู",
                   )}
                 </p>
               </div>

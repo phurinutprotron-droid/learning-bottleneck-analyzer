@@ -5,6 +5,7 @@ import {coreRoutes} from './core-routes.js';
 import {learningRoutes} from './learning-routes.js';
 import {researchRoutes} from './research-routes.js';
 import {aiRoutes} from './ai-routes.js';
+import {judgeAdvisory} from './judge-advisory.js';
 
 export default {
   async fetch(request, env) {
@@ -31,25 +32,32 @@ export default {
     const ctx = {request, env, content, requestId, path: url.pathname, url, route: '/unmatched'};
     let client, inTransaction = false, status = 500, result;
     try {
-      if (!env.PASSWORD_PEPPER || env.PASSWORD_PEPPER.length < 32 || !env.HYPERDRIVE) throw new Error('Missing bindings');
       if (ctx.path !== '/health') {
         if (!env.REQUEST_LIMITER || !env.AUTH_LIMITER) throw new Error('Missing rate limiter');
         const key = request.headers.get('CF-Connecting-IP') || 'unavailable';
+        const authKey = ctx.path === '/api/judge/advisory' ? 'judge-advisory:' + key : null;
+        const loginKey = ctx.path.startsWith('/api/auth/') && request.method === 'POST' ? key : null;
         if (!(await env.REQUEST_LIMITER.limit({key})).success ||
-            (ctx.path.startsWith('/api/auth/') && request.method === 'POST' && !(await env.AUTH_LIMITER.limit({key})).success)) {
+            ((authKey || loginKey) && !(await env.AUTH_LIMITER.limit({key: authKey || loginKey})).success)) {
           headers.set('Retry-After', '60'); throw new HTTPError(429, 'Rate limit reached; retry in one minute');
         }
       }
-      client = new Client({connectionString: env.HYPERDRIVE.connectionString, connectionTimeoutMillis: 5000,
-        query_timeout: 10000, application_name: 'lba-edge'});
-      await client.connect();
-      ctx.q = async (text, values = []) => (await client.query(text, values)).rows;
-      if (request.method !== 'GET') {
-        await client.query("BEGIN; SET LOCAL statement_timeout='8000ms'"); inTransaction = true;
+      if (ctx.path === '/api/judge/advisory') {
+        ctx.route = ctx.path;
+        result = await judgeAdvisory(ctx);
+      } else {
+        if (!env.PASSWORD_PEPPER || env.PASSWORD_PEPPER.length < 32 || !env.HYPERDRIVE) throw new Error('Missing bindings');
+        client = new Client({connectionString: env.HYPERDRIVE.connectionString, connectionTimeoutMillis: 5000,
+          query_timeout: 10000, application_name: 'lba-edge'});
+        await client.connect();
+        ctx.q = async (text, values = []) => (await client.query(text, values)).rows;
+        if (request.method !== 'GET') {
+          await client.query("BEGIN; SET LOCAL statement_timeout='8000ms'"); inTransaction = true;
+        }
+        result = await coreRoutes(ctx) || await learningRoutes(ctx) || await researchRoutes(ctx) || await aiRoutes(ctx);
+        if (!result) throw new HTTPError(404, 'Not found');
+        if (inTransaction) { await ctx.q('COMMIT'); inTransaction = false; }
       }
-      result = await coreRoutes(ctx) || await learningRoutes(ctx) || await researchRoutes(ctx) || await aiRoutes(ctx);
-      if (!result) throw new HTTPError(404, 'Not found');
-      if (inTransaction) { await ctx.q('COMMIT'); inTransaction = false; }
       status = result.status;
     } catch (error) {
       if (inTransaction) { try { await client.query('ROLLBACK'); } catch { /* no student data or SQL in logs */ } }

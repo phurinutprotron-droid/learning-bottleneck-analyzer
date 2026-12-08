@@ -24,6 +24,7 @@
     "production": {
       "name": "lba-api",
       "workers_dev": true,
+      "ai": {"binding": "JUDGE_AI"},
       "vars": {
         "CORS_ORIGINS": "[\"https://phurinutprotron-droid.github.io\"]",
         "AI_PROVIDER": "deterministic",
